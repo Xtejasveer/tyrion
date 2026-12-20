@@ -27,7 +27,10 @@ TASKS: list[EvalTask] = [
             "in calculator.py so that all tests pass. Do not edit the tests."
         ),
         expected_tools=["read", "edit"],
-        verify=verify.run_pytest,
+        verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "bugfix_add", "test_calculator.py"),
+            verify.run_pytest,
+        ),
     ),
     EvalTask(
         id="add_test",
@@ -38,6 +41,7 @@ TASKS: list[EvalTask] = [
         ),
         expected_tools=["read", "edit"],
         verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "add_test", "mathops.py"),
             verify.run_pytest,
             lambda ws: verify.file_contains(ws, "test_mathops.py", "subtract"),
         ),
@@ -52,6 +56,7 @@ TASKS: list[EvalTask] = [
         ),
         expected_tools=["read", "edit"],
         verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "refactor_rename", "test_billing.py"),
             verify.run_pytest,
             lambda ws: verify.file_contains(ws, "billing.py", "compute_total"),
             lambda ws: verify.file_excludes(ws, "billing.py", "calc_total"),
@@ -66,7 +71,10 @@ TASKS: list[EvalTask] = [
             "pricing.py. Do not edit the test."
         ),
         expected_tools=["read", "edit"],
-        verify=verify.run_pytest,
+        verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "multifile_edit", "test_pricing.py"),
+            verify.run_pytest,
+        ),
     ),
     EvalTask(
         id="implement_function",
@@ -76,7 +84,10 @@ TASKS: list[EvalTask] = [
             "tests pass. Do not edit the tests."
         ),
         expected_tools=["read", "edit"],
-        verify=verify.run_pytest,
+        verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "implement_function", "test_strings_util.py"),
+            verify.run_pytest,
+        ),
     ),
     EvalTask(
         id="read_only_explain",
@@ -96,6 +107,10 @@ TASKS: list[EvalTask] = [
             "broken import so the tests pass. Do not edit geometry.py or the tests."
         ),
         expected_tools=["read", "edit"],
-        verify=verify.run_pytest,
+        verify=verify.all_of(
+            lambda ws: verify.same_as_fixture(ws, "failing_import", "test_shapes.py"),
+            lambda ws: verify.same_as_fixture(ws, "failing_import", "geometry.py"),
+            verify.run_pytest,
+        ),
     ),
 ]

@@ -74,6 +74,17 @@ def files_unchanged(workspace: Path, fixture: str) -> tuple[bool, str]:
     ok = not changes
     return ok, "no files changed" if ok else ";".join(changes)
 
+def same_as_fixture(workspace: Path, fixture: str, relpath: str) -> tuple[bool, str]:
+    """True if the agent left this file exactly as it was in the fixture."""
+    original = FIXTURES_DIR / fixture / relpath
+    current = workspace / relpath
+    if not current.is_file():
+        return False, f"protected file deleted: {relpath}"
+    if current.read_bytes() != original.read_bytes():
+        return False, f"protected file modified: {relpath}"
+    return True, f"{relpath} unchanged"
+
+
 def all_of(*verifiers: Verifier) -> Verifier:
     """Combine verifiers; passes only if every one passes."""
     def run(workspace: Path) -> tuple[bool, str]:
