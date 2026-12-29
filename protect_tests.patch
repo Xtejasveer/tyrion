@@ -1,0 +1,91 @@
+diff --git a/evals/dataset.py b/evals/dataset.py
+index 80519f8..a4da955 100644
+--- a/evals/dataset.py
++++ b/evals/dataset.py
+@@ -27,7 +27,10 @@ TASKS: list[EvalTask] = [
+             "in calculator.py so that all tests pass. Do not edit the tests."
+         ),
+         expected_tools=["read", "edit"],
+-        verify=verify.run_pytest,
++        verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "bugfix_add", "test_calculator.py"),
++            verify.run_pytest,
++        ),
+     ),
+     EvalTask(
+         id="add_test",
+@@ -38,6 +41,7 @@ TASKS: list[EvalTask] = [
+         ),
+         expected_tools=["read", "edit"],
+         verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "add_test", "mathops.py"),
+             verify.run_pytest,
+             lambda ws: verify.file_contains(ws, "test_mathops.py", "subtract"),
+         ),
+@@ -52,6 +56,7 @@ TASKS: list[EvalTask] = [
+         ),
+         expected_tools=["read", "edit"],
+         verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "refactor_rename", "test_billing.py"),
+             verify.run_pytest,
+             lambda ws: verify.file_contains(ws, "billing.py", "compute_total"),
+             lambda ws: verify.file_excludes(ws, "billing.py", "calc_total"),
+@@ -66,7 +71,10 @@ TASKS: list[EvalTask] = [
+             "pricing.py. Do not edit the test."
+         ),
+         expected_tools=["read", "edit"],
+-        verify=verify.run_pytest,
++        verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "multifile_edit", "test_pricing.py"),
++            verify.run_pytest,
++        ),
+     ),
+     EvalTask(
+         id="implement_function",
+@@ -76,7 +84,10 @@ TASKS: list[EvalTask] = [
+             "tests pass. Do not edit the tests."
+         ),
+         expected_tools=["read", "edit"],
+-        verify=verify.run_pytest,
++        verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "implement_function", "test_strings_util.py"),
++            verify.run_pytest,
++        ),
+     ),
+     EvalTask(
+         id="read_only_explain",
+@@ -96,6 +107,10 @@ TASKS: list[EvalTask] = [
+             "broken import so the tests pass. Do not edit geometry.py or the tests."
+         ),
+         expected_tools=["read", "edit"],
+-        verify=verify.run_pytest,
++        verify=verify.all_of(
++            lambda ws: verify.same_as_fixture(ws, "failing_import", "test_shapes.py"),
++            lambda ws: verify.same_as_fixture(ws, "failing_import", "geometry.py"),
++            verify.run_pytest,
++        ),
+     ),
+ ]
+\ No newline at end of file
+diff --git a/evals/verify.py b/evals/verify.py
+index a58afa8..49d6ce5 100644
+--- a/evals/verify.py
++++ b/evals/verify.py
+@@ -74,6 +74,17 @@ def files_unchanged(workspace: Path, fixture: str) -> tuple[bool, str]:
+     ok = not changes
+     return ok, "no files changed" if ok else ";".join(changes)
+ 
++def same_as_fixture(workspace: Path, fixture: str, relpath: str) -> tuple[bool, str]:
++    """True if the agent left this file exactly as it was in the fixture."""
++    original = FIXTURES_DIR / fixture / relpath
++    current = workspace / relpath
++    if not current.is_file():
++        return False, f"protected file deleted: {relpath}"
++    if current.read_bytes() != original.read_bytes():
++        return False, f"protected file modified: {relpath}"
++    return True, f"{relpath} unchanged"
++
++
+ def all_of(*verifiers: Verifier) -> Verifier:
+     """Combine verifiers; passes only if every one passes."""
+     def run(workspace: Path) -> tuple[bool, str]:

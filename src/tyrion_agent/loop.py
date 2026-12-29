@@ -154,7 +154,7 @@ async def run_agent_loop(
     yield AgentEndEvent(messages=new_messages)
 
 
-### Stream assistant response from porvider
+### Stream assistant response from provider
 
 async def _stream_assistant(
         *,

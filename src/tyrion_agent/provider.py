@@ -15,7 +15,7 @@ class CancellationToken(Protocol):
     def is_cancelled(self) -> bool : ...
 
 class ModelProvider(Protocol):
-    """Provider-neutral model streaminig interface.
+    """Provider-neutral model streaming interface.
     Every LLM adapter (OpenAI, Anthropic, Fake) implements this method.
     """
 
